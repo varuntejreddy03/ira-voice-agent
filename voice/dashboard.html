@@ -1,0 +1,1638 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IRA Dashboard — StaffArc</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<style>
+:root{
+  /* Brand chrome (UI, not chart-series identity) */
+  --primary:#6c5ce7; --primary-dark:#5a4bd1; --primary-wash:#f1efff;
+  --success:#00b894; --success-wash:#e3faf4;
+  --bg:#f8f9fe; --page:#f4f5fb; --card:#ffffff;
+  --text:#1f2430; --text-secondary:#565c6b; --text-muted:#8a90a3;
+  --border:#e9ecf5; --hairline:#eceef6;
+  --shadow:0 2px 14px rgba(38,32,90,.07);
+  --radius:14px;
+
+  /* Validated categorical palette (dataviz skill, light) — fixed order, never cycled arbitrarily */
+  --cat-1:#2a78d6; /* blue */
+  --cat-2:#008300; /* green */
+  --cat-3:#e87ba4; /* magenta */
+  --cat-4:#eda100; /* yellow */
+  --cat-5:#1baf7a; /* aqua */
+  --cat-6:#eb6834; /* orange */
+  --cat-7:#4a3aa7; /* violet */
+  --cat-8:#e34948; /* red */
+
+  /* Sequential (blue) */
+  --seq-100:#cde2fb; --seq-200:#9ec5f4; --seq-300:#6da7ec; --seq-400:#3987e5;
+  --seq-500:#256abf; --seq-600:#184f95; --seq-700:#0d366b;
+
+  /* Status (fixed, never themed) */
+  --st-good:#0ca30c; --st-warning:#c98500; --st-serious:#ec835a; --st-critical:#d03b3b;
+  --st-good-wash:#e3f6e3; --st-warning-wash:#fff3de; --st-serious-wash:#fdece4; --st-critical-wash:#fbe4e4;
+
+  --grid:#e1e0d9;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--page);color:var(--text);min-height:100vh;font-size:14px}
+::-webkit-scrollbar{width:9px;height:9px}
+::-webkit-scrollbar-thumb{background:#d8dbea;border-radius:8px}
+
+/* ===== Sidebar ===== */
+.sidebar{position:fixed;left:0;top:0;bottom:0;width:236px;background:linear-gradient(180deg,#211f3d 0%,#181633 100%);padding:22px 0;z-index:100;overflow-y:auto}
+.sidebar .logo{padding:0 22px 20px;border-bottom:1px solid rgba(255,255,255,.08);display:flex;align-items:center;gap:10px}
+.sidebar .logo .mark{width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,var(--primary),#9b8cff);display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff;font-size:15px;flex-shrink:0}
+.sidebar .logo h1{color:#fff;font-size:17px;font-weight:700;line-height:1.2}
+.sidebar .logo p{color:rgba(255,255,255,.45);font-size:11px;margin-top:2px}
+.nav{padding:14px 10px}
+.nav a{display:flex;align-items:center;gap:12px;padding:10px 12px;color:rgba(255,255,255,.6);text-decoration:none;font-size:13.5px;border-radius:9px;margin-bottom:2px;transition:all .15s;font-weight:500}
+.nav a:hover{color:#fff;background:rgba(255,255,255,.06)}
+.nav a.active{color:#fff;background:linear-gradient(90deg,rgba(108,92,231,.35),rgba(108,92,231,.12))}
+.nav a .icon{font-size:16px;width:20px;text-align:center}
+.sidebar-foot{padding:14px 22px 0;margin-top:10px}
+.live-pill{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.06);border-radius:10px;padding:9px 12px;font-size:12px;color:rgba(255,255,255,.75)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--st-good);box-shadow:0 0 0 3px rgba(12,163,12,.2)}
+.dot.busy{background:var(--st-critical);box-shadow:0 0 0 3px rgba(208,59,59,.2)}
+
+/* ===== Main ===== */
+.main{margin-left:236px;padding:26px 30px 60px}
+.page{display:none}
+.page.active{display:block;animation:fade .18s ease}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.page-header{margin-bottom:22px;display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:12px}
+.page-header h2{font-size:22px;font-weight:700}
+.page-header p{color:var(--text-secondary);font-size:13px;margin-top:3px}
+.page-header .actions{display:flex;gap:10px;flex-wrap:wrap}
+
+/* ===== Buttons / inputs ===== */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:9px 15px;border-radius:9px;border:1px solid var(--border);background:#fff;color:var(--text);font-size:13px;font-weight:600;cursor:pointer;transition:all .15s}
+.btn:hover{border-color:#d3d6ea;background:#fafaff}
+.btn-primary{background:var(--primary);border-color:var(--primary);color:#fff}
+.btn-primary:hover{background:var(--primary-dark)}
+.btn-danger{background:#fff;border-color:#f2c6c6;color:var(--st-critical)}
+.btn-danger:hover{background:var(--st-critical-wash)}
+.btn-sm{padding:6px 11px;font-size:12px}
+input[type=text],input[type=search],input[type=date],input[type=number],input[type=time],select,textarea{
+  border:1px solid var(--border);border-radius:9px;padding:9px 12px;font-size:13px;background:#fff;color:var(--text);font-family:inherit}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--primary)}
+.field-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+label.small{font-size:11px;color:var(--text-muted);font-weight:600;text-transform:uppercase;letter-spacing:.4px;display:block;margin-bottom:5px}
+
+/* ===== Stat cards ===== */
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin-bottom:22px}
+.stat-card{background:var(--card);border-radius:var(--radius);padding:18px 20px;box-shadow:var(--shadow);border:1px solid var(--border);position:relative;overflow:hidden}
+.stat-card .label{font-size:11.5px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px;font-weight:700}
+.stat-card .value{font-size:26px;font-weight:700;margin-top:8px;color:var(--text);font-variant-numeric:proportional-nums}
+.stat-card .value small{font-size:14px;color:var(--text-muted);font-weight:600}
+.stat-card .sub{font-size:11.5px;color:var(--text-muted);margin-top:5px}
+.stat-card .sub.good{color:var(--st-good)}
+.stat-card.accent{background:linear-gradient(135deg,var(--primary),#8b7cf0)}
+.stat-card.accent .label,.stat-card.accent .sub{color:rgba(255,255,255,.75)}
+.stat-card.accent .value{color:#fff}
+
+/* ===== Cards / grid layout ===== */
+.card{background:var(--card);border-radius:var(--radius);padding:22px;box-shadow:var(--shadow);border:1px solid var(--border);margin-bottom:18px}
+.card h3{font-size:14.5px;font-weight:700}
+.card .card-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;gap:10px;flex-wrap:wrap}
+.card .card-head p.hint{font-size:11.5px;color:var(--text-muted);margin-top:2px;font-weight:400}
+.grid-2{display:grid;grid-template-columns:1.3fr 1fr;gap:18px}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+@media (max-width:1100px){.grid-2,.grid-3{grid-template-columns:1fr}}
+.chart-wrap{position:relative;height:230px}
+.chart-wrap.tall{height:290px}
+.table-toggle{font-size:11px;color:var(--primary);cursor:pointer;font-weight:700;background:none;border:none}
+
+/* ===== Table ===== */
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;padding:10px 12px;background:var(--bg);color:var(--text-muted);font-weight:700;font-size:10.5px;text-transform:uppercase;letter-spacing:.5px;position:sticky;top:0}
+td{padding:11px 12px;border-bottom:1px solid var(--hairline);vertical-align:top}
+tr.row-click{cursor:pointer}
+tr.row-click:hover td{background:#f8f7ff}
+.table-scroll{overflow-x:auto}
+.mono{font-family:'Cascadia Code',Consolas,monospace;font-size:11.5px;color:var(--text-secondary)}
+
+/* ===== Badges ===== */
+.badge{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:700;white-space:nowrap}
+.badge-good{background:var(--st-good-wash);color:var(--st-good)}
+.badge-warning{background:var(--st-warning-wash);color:var(--st-warning)}
+.badge-serious{background:var(--st-serious-wash);color:var(--st-serious)}
+.badge-critical{background:var(--st-critical-wash);color:var(--st-critical)}
+.badge-muted{background:#eef0f7;color:var(--text-secondary)}
+.badge-primary{background:var(--primary-wash);color:var(--primary-dark)}
+.badge::before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor}
+
+/* ===== Tags ===== */
+.tag-chip{display:inline-flex;align-items:center;gap:6px;background:var(--primary-wash);color:var(--primary-dark);padding:4px 10px;border-radius:20px;font-size:11.5px;font-weight:600}
+.tag-chip button{background:none;border:none;color:var(--primary-dark);cursor:pointer;font-size:12px;line-height:1;opacity:.6}
+.tag-chip button:hover{opacity:1}
+.tag-suggest{display:inline-flex;background:#fff;border:1px dashed var(--border);color:var(--text-muted);padding:4px 10px;border-radius:20px;font-size:11.5px;cursor:pointer}
+.tag-suggest:hover{border-color:var(--primary);color:var(--primary)}
+
+/* ===== Legend ===== */
+.legend{display:flex;flex-wrap:wrap;gap:14px;margin-top:12px;font-size:12px;color:var(--text-secondary)}
+.legend .item{display:flex;align-items:center;gap:6px}
+.legend .swatch{width:10px;height:10px;border-radius:3px;flex-shrink:0}
+
+/* ===== Empty / loading / skeleton ===== */
+.empty{text-align:center;padding:44px 20px;color:var(--text-muted)}
+.empty .icon{font-size:40px;margin-bottom:10px;opacity:.8}
+.empty p{font-size:13px}
+.empty .hint{font-size:12px;margin-top:4px;color:var(--text-muted)}
+.skel{background:linear-gradient(90deg,#eef0f7 25%,#f6f7fb 37%,#eef0f7 63%);background-size:400% 100%;animation:sk 1.4s ease infinite;border-radius:8px}
+@keyframes sk{0%{background-position:100% 50%}100%{background-position:0 50%}}
+.skel-line{height:14px;margin-bottom:8px}
+.skel-card{height:90px;border-radius:var(--radius)}
+.spinner{width:16px;height:16px;border:2px solid rgba(108,92,231,.25);border-top-color:var(--primary);border-radius:50%;animation:spin .7s linear infinite;display:inline-block}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ===== Search / filters ===== */
+.filter-bar{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:16px}
+.filter-bar .field{display:flex;flex-direction:column;gap:5px}
+
+/* ===== Transcript ===== */
+.transcript{display:flex;flex-direction:column;gap:8px;max-height:420px;overflow-y:auto;padding:4px 2px}
+.msg{max-width:78%;padding:9px 13px;border-radius:14px;font-size:13px;line-height:1.45}
+.msg.user{align-self:flex-start;background:#eaf2ff;color:#1a4a8a;border-bottom-left-radius:4px}
+.msg.assistant{align-self:flex-end;background:var(--primary-wash);color:#4a3aa7;border-bottom-right-radius:4px}
+.msg .who{font-size:10px;font-weight:700;opacity:.6;margin-bottom:3px;text-transform:uppercase;letter-spacing:.4px}
+tr.expand-row td{background:#fbfbfe;padding:18px}
+
+/* ===== Heatmap ===== */
+.heatmap{display:grid;grid-template-columns:34px repeat(24,1fr);gap:3px;font-size:9.5px;color:var(--text-muted)}
+.heatmap .hcell{aspect-ratio:1;border-radius:3px;background:var(--seq-100)}
+.heatmap .hlabel{display:flex;align-items:center;font-size:9.5px;color:var(--text-muted)}
+.heatmap .hourlabel{text-align:center;font-size:8.5px;color:var(--text-muted)}
+
+/* ===== Live call ===== */
+.call-container{display:flex;flex-direction:column;align-items:center;padding:34px 0 10px}
+.mic-btn{width:118px;height:118px;border-radius:50%;border:none;background:linear-gradient(135deg,var(--primary),var(--primary-dark));color:#fff;font-size:44px;cursor:pointer;transition:all .2s;box-shadow:0 10px 30px rgba(108,92,231,.32)}
+.mic-btn:hover{transform:scale(1.04)}
+.mic-btn.active{background:linear-gradient(135deg,var(--st-critical),#b23434);animation:pulse 1.6s infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(208,59,59,.35)}70%{box-shadow:0 0 0 26px rgba(208,59,59,0)}}
+.call-status{margin-top:18px;font-size:15px;color:var(--text-secondary);font-weight:600}
+.call-status.connected{color:var(--st-good)}
+.call-timer{font-size:28px;font-weight:700;margin-top:6px;font-variant-numeric:tabular-nums;color:var(--text)}
+.state-track{display:flex;gap:6px;margin-top:22px}
+.state-step{padding:6px 12px;border-radius:20px;font-size:11px;font-weight:700;background:#eef0f7;color:var(--text-muted)}
+.state-step.on{background:var(--primary);color:#fff}
+.wave-canvas{width:100%;max-width:460px;height:64px;margin-top:22px;border-radius:10px;background:var(--bg)}
+.live-transcript{margin-top:20px;width:100%;max-width:640px}
+
+/* ===== Caller detail / bookings ===== */
+.caller-row{display:flex;justify-content:space-between;align-items:center;padding:13px 4px;border-bottom:1px solid var(--hairline);cursor:pointer}
+.caller-row:hover{background:#fafaff}
+.caller-row:last-child{border:none}
+.caller-info .phone{font-weight:700;font-size:13.5px}
+.caller-info .meta{font-size:11.5px;color:var(--text-muted);margin-top:3px}
+.caller-count{background:var(--primary);color:#fff;border-radius:50%;width:26px;height:26px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700}
+.split{display:grid;grid-template-columns:300px 1fr;gap:18px}
+@media (max-width:900px){.split{grid-template-columns:1fr}}
+.timeline{border-left:2px solid var(--border);padding-left:16px;display:flex;flex-direction:column;gap:16px;margin-top:6px}
+.timeline .tl-item{position:relative}
+.timeline .tl-item::before{content:'';position:absolute;left:-21px;top:3px;width:9px;height:9px;border-radius:50%;background:var(--primary)}
+.timeline .tl-date{font-size:11px;color:var(--text-muted);font-weight:700}
+
+.recording-card{border:1px solid var(--border);border-radius:12px;padding:14px 16px;margin-bottom:12px}
+.recording-head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+.waveform{width:100%;height:52px;margin-top:10px;background:var(--bg);border-radius:8px}
+
+.calendar{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.calendar .dow{font-size:10.5px;color:var(--text-muted);font-weight:700;text-align:center;padding-bottom:4px}
+.calendar .cell{min-height:70px;border:1px solid var(--hairline);border-radius:8px;padding:5px;font-size:11px;color:var(--text-muted)}
+.calendar .cell.today{border-color:var(--primary)}
+.calendar .cell .dnum{font-weight:700;color:var(--text)}
+.calendar .booking-pill{background:var(--primary-wash);color:var(--primary-dark);border-radius:5px;padding:2px 5px;font-size:9.5px;margin-top:3px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+
+.status-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.status-item{display:flex;align-items:center;gap:10px;padding:14px;border:1px solid var(--border);border-radius:12px}
+.status-item .dot2{width:10px;height:10px;border-radius:50%}
+.status-item .dot2.up{background:var(--st-good)}
+.status-item .dot2.down{background:var(--st-critical)}
+.status-item .dot2.unknown{background:var(--text-muted)}
+.status-item .name{font-weight:700;font-size:13px}
+.status-item .desc{font-size:11px;color:var(--text-muted)}
+
+pre.prompt-box{white-space:pre-wrap;font-family:'Cascadia Code',Consolas,monospace;font-size:12px;line-height:1.6;background:var(--bg);border-radius:10px;padding:16px;max-height:340px;overflow-y:auto;color:var(--text-secondary)}
+.toast{position:fixed;bottom:24px;right:24px;background:var(--text);color:#fff;padding:11px 18px;border-radius:10px;font-size:12.5px;box-shadow:0 6px 20px rgba(0,0,0,.25);z-index:999;opacity:0;transform:translateY(8px);transition:all .25s}
+.toast.show{opacity:1;transform:none}
+
+.funnel{display:flex;flex-direction:column;gap:8px}
+.funnel .fstep{display:grid;grid-template-columns:110px 1fr 60px;align-items:center;gap:12px;font-size:12.5px}
+.funnel .fbar-track{background:var(--bg);border-radius:6px;height:26px;overflow:hidden}
+.funnel .fbar{height:100%;border-radius:6px;background:var(--seq-400);display:flex;align-items:center;transition:width .4s}
+
+@media (max-width:768px){
+  .sidebar{width:60px}
+  .sidebar .logo p,.sidebar .logo h1,.nav a span:not(.icon),.sidebar-foot span.txt{display:none}
+  .nav a{justify-content:center;padding:12px}
+  .main{margin-left:60px;padding:16px}
+  .stats-grid{grid-template-columns:repeat(2,1fr)}
+  .grid-2,.grid-3,.split{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<div class="sidebar">
+  <div class="logo">
+    <div class="mark">IR</div>
+    <div><h1>IRA <span style="color:#9b8cff">Agent</span></h1><p>StaffArc Voice AI</p></div>
+  </div>
+  <nav class="nav">
+    <a href="#" data-page="overview" class="active"><span class="icon">📊</span><span>Overview</span></a>
+    <a href="#" data-page="calls"><span class="icon">📞</span><span>Call History</span></a>
+    <a href="#" data-page="callers"><span class="icon">👥</span><span>Caller CRM</span></a>
+    <a href="#" data-page="recordings"><span class="icon">🎙️</span><span>Recordings</span></a>
+    <a href="#" data-page="live"><span class="icon">🟢</span><span>Live Call</span></a>
+    <a href="#" data-page="analytics"><span class="icon">📈</span><span>Analytics</span></a>
+    <a href="#" data-page="bookings"><span class="icon">📅</span><span>Bookings</span></a>
+    <a href="#" data-page="settings"><span class="icon">⚙️</span><span>Settings</span></a>
+  </nav>
+  <div class="sidebar-foot">
+    <div class="live-pill"><span class="dot" id="sidebarDot"></span><span class="txt" id="sidebarLiveText">Checking status…</span></div>
+  </div>
+</div>
+
+<div class="main">
+
+  <!-- ============ PAGE 1: OVERVIEW ============ -->
+  <div class="page active" id="page-overview">
+    <div class="page-header">
+      <div><h2>Overview</h2><p>IRA Voice Agent — real-time performance snapshot</p></div>
+      <div class="actions"><button class="btn btn-sm" id="refreshOverviewBtn">↻ Refresh</button></div>
+    </div>
+
+    <div class="stats-grid" id="stats-grid"></div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-head"><div><h3>Call volume — last 7 days</h3><p class="hint">Calls started per day</p></div></div>
+        <div class="chart-wrap"><canvas id="chartVolume"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div><h3>Service interest</h3><p class="hint">What customers ask about, by call</p></div></div>
+        <div class="chart-wrap"><canvas id="chartServicePie"></canvas></div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-head"><div><h3>Peak hours</h3><p class="hint">Calls by day of week × hour (server local time)</p></div></div>
+        <div id="heatmapWrap"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div><h3>Recent activity</h3><p class="hint">Last 10 events</p></div></div>
+        <div id="activityFeed"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ PAGE 2: CALL HISTORY ============ -->
+  <div class="page" id="page-calls">
+    <div class="page-header">
+      <div><h2>Call History</h2><p>All call transcripts and summaries</p></div>
+      <div class="actions"><button class="btn btn-sm" id="exportCsvBtn">⬇ Export CSV</button></div>
+    </div>
+
+    <div class="card">
+      <div class="filter-bar">
+        <div class="field"><label class="small">Search</label><input type="search" id="callSearch" placeholder="Phone, summary, call ID…" style="width:220px"></div>
+        <div class="field"><label class="small">From</label><input type="date" id="callDateFrom"></div>
+        <div class="field"><label class="small">To</label><input type="date" id="callDateTo"></div>
+        <div class="field"><label class="small">Outcome</label>
+          <select id="callOutcomeFilter">
+            <option value="">All outcomes</option>
+            <option value="booked">Booked</option>
+            <option value="interested">Interested</option>
+            <option value="escalated">Escalated</option>
+            <option value="dropped">Dropped</option>
+          </select>
+        </div>
+        <div class="field"><label class="small">Duration</label>
+          <select id="callDurationFilter">
+            <option value="">Any length</option>
+            <option value="short">Short (&lt;30s)</option>
+            <option value="medium">Medium (30–120s)</option>
+            <option value="long">Long (&gt;120s)</option>
+          </select>
+        </div>
+        <button class="btn btn-sm" id="clearFiltersBtn" style="margin-left:auto">Clear filters</button>
+      </div>
+      <div class="table-scroll">
+        <table id="calls-table">
+          <thead><tr><th>Date/Time</th><th>Phone</th><th>Duration</th><th>Turns</th><th>Summary</th><th>Outcome</th><th>Recording</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ PAGE 3: CALLER CRM ============ -->
+  <div class="page" id="page-callers">
+    <div class="page-header">
+      <div><h2>Caller CRM</h2><p>Repeat-caller detection, notes &amp; tags</p></div>
+      <div class="actions"><input type="search" id="callerSearch" placeholder="Search phone…" style="width:200px"></div>
+    </div>
+    <div class="split">
+      <div class="card" style="margin-bottom:0"><div id="callers-list"></div></div>
+      <div class="card" style="margin-bottom:0" id="callerDetail">
+        <div class="empty"><div class="icon">👤</div><p>Select a caller to view their profile</p></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ PAGE 4: RECORDINGS ============ -->
+  <div class="page" id="page-recordings">
+    <div class="page-header">
+      <div><h2>Recordings</h2><p>Saved call audio with matching transcript</p></div>
+      <div class="actions">
+        <select id="recSort" class="btn-sm">
+          <option value="date_desc">Newest first</option>
+          <option value="date_asc">Oldest first</option>
+          <option value="size_desc">Largest first</option>
+          <option value="duration_desc">Longest first</option>
+        </select>
+      </div>
+    </div>
+    <div id="recordings-list"></div>
+  </div>
+
+  <!-- ============ PAGE 5: LIVE CALL ============ -->
+  <div class="page" id="page-live">
+    <div class="page-header">
+      <div><h2>Live Call</h2><p>Talk to IRA directly from your browser (WebRTC)</p></div>
+    </div>
+    <div class="card">
+      <div class="call-container">
+        <button class="mic-btn" id="micBtn">🎤</button>
+        <p class="call-status" id="callStatus">Click to start a call</p>
+        <div class="call-timer" id="callTimer" style="display:none">00:00</div>
+        <div class="state-track">
+          <span class="state-step" id="stepConnecting">Connecting</span>
+          <span class="state-step" id="stepConnected">Connected</span>
+          <span class="state-step" id="stepListening">Listening</span>
+          <span class="state-step" id="stepSpeaking">IRA Speaking</span>
+          <span class="state-step" id="stepEnded">Ended</span>
+        </div>
+        <canvas class="wave-canvas" id="waveCanvas" style="display:none"></canvas>
+        <div style="margin-top:18px"><button class="btn btn-danger" id="endCallBtn" style="display:none">⏹ End Call</button></div>
+        <div class="live-transcript" id="liveTranscriptWrap" style="display:none">
+          <div class="card" style="margin-bottom:0">
+            <h3>Call transcript</h3>
+            <p class="hint" style="margin:2px 0 12px;font-size:11.5px;color:var(--text-muted)">Live captions require server-side streaming (not wired yet) — full transcript loads here once the call ends.</p>
+            <div class="transcript" id="liveTranscript"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ PAGE 6: ANALYTICS ============ -->
+  <div class="page" id="page-analytics">
+    <div class="page-header">
+      <div><h2>Analytics</h2><p>Funnel, trends, costs &amp; conversation quality</p></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-head"><div><h3>Conversion funnel</h3><p class="hint">Estimated from call summaries &amp; transcripts</p></div></div>
+        <div class="funnel" id="funnelWrap"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div><h3>Call duration distribution</h3><p class="hint">How long calls typically last</p></div></div>
+        <div class="chart-wrap"><canvas id="chartDurationHist"></canvas></div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-head"><div><h3>Trends</h3>
+          <div class="field-row">
+            <button class="btn btn-sm active" data-range="14d">Daily (14d)</button>
+            <button class="btn btn-sm" data-range="8w">Weekly (8w)</button>
+            <button class="btn btn-sm" data-range="6m">Monthly (6m)</button>
+          </div>
+        </div></div>
+        <div class="chart-wrap"><canvas id="chartTrends"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div><h3>Service popularity</h3><p class="hint">Inquiries by StaffArc service</p></div></div>
+        <div class="chart-wrap"><canvas id="chartServiceBar"></canvas></div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-head"><div><h3>Drop-off analysis</h3><p class="hint">Turn count at which non-converting calls end</p></div></div>
+        <div class="chart-wrap"><canvas id="chartDropoff"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div><h3>Most-mentioned topics</h3><p class="hint">Keyword frequency across customer turns (proxy for FAQs)</p></div></div>
+        <div id="topicsList"></div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-head"><div><h3>Average response time</h3></div></div>
+        <div class="empty" style="padding:20px">
+          <p>Not available yet</p>
+          <p class="hint">Pipecat computes TTFB metrics internally (enable_usage_metrics=True in bot.py) but they aren't exposed via /api/stats. Add an endpoint to surface them here.</p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div><h3>Estimated API cost per call</h3><p class="hint">Deepgram + LLM + Cartesia · editable rates, not billed data</p></div></div>
+        <div id="costPanel"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ PAGE 7: SETTINGS ============ -->
+  <div class="page" id="page-settings">
+    <div class="page-header">
+      <div><h2>Settings</h2><p>Agent configuration (read from voice/*.py at build time)</p></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h3>API status</h3></div>
+      <div class="status-grid" id="apiStatusGrid"></div>
+      <p class="hint" style="margin-top:12px;font-size:11.5px;color:var(--text-muted)">Browser-side calls to Deepgram/Cartesia/OpenAI/Exotel are blocked by their APIs (server-to-server only), so these reflect whether the agent pipeline is currently accepting calls, not a live per-vendor ping.</p>
+    </div>
+
+    <div class="grid-3">
+      <div class="card">
+        <h3>Rate limits</h3>
+        <div id="rateLimitBox" style="margin-top:12px"></div>
+      </div>
+      <div class="card">
+        <h3>Timeout config</h3>
+        <div id="timeoutBox" style="margin-top:12px"></div>
+      </div>
+      <div class="card">
+        <h3>Voice settings</h3>
+        <div id="voiceBox" style="margin-top:12px"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><div><h3>System prompt</h3><p class="hint">voice/bot.py → SYSTEM_PROMPT</p></div>
+        <button class="btn btn-sm" id="editPromptBtn">Edit locally</button>
+      </div>
+      <pre class="prompt-box" id="systemPromptBox"></pre>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><div><h3>Pricing table</h3><p class="hint">StaffArc services IRA quotes on calls</p></div>
+        <button class="btn btn-sm" id="resetPricingBtn">Reset to defaults</button>
+      </div>
+      <table id="pricingTable"><thead><tr><th>Service</th><th>Price (₹)</th></tr></thead><tbody></tbody></table>
+      <p class="hint" style="margin-top:10px;font-size:11.5px">Edits save to this browser only — update SYSTEM_PROMPT in voice/bot.py to change what IRA actually quotes.</p>
+    </div>
+  </div>
+
+  <!-- ============ PAGE 8: BOOKINGS ============ -->
+  <div class="page" id="page-bookings">
+    <div class="page-header">
+      <div><h2>Bookings</h2><p>Appointments booked through IRA</p></div>
+      <div class="actions"><button class="btn btn-primary btn-sm" id="addBookingBtn">+ Add booking</button></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-head">
+          <h3 id="calMonthLabel">Calendar</h3>
+          <div class="field-row"><button class="btn btn-sm" id="calPrev">‹</button><button class="btn btn-sm" id="calNext">›</button></div>
+        </div>
+        <div class="calendar" id="calendarGrid"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h3>Upcoming bookings</h3></div>
+        <div id="upcomingList"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h3>All bookings</h3></div>
+      <div class="table-scroll">
+        <table id="bookingsTable"><thead><tr><th>Date</th><th>Time</th><th>Phone</th><th>Service</th><th>Status</th><th>Call</th><th></th></tr></thead><tbody></tbody></table>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================================================
+   IRA Dashboard — core state, utils, API layer
+   ============================================================ */
+const API = {
+  stats: '/api/stats', calls: '/api/calls', callers: '/api/callers', recordings: '/api/recordings',
+};
+
+const SERVICES = [
+  { key: 'service_website', name: 'Service Website', price: 5000, kw: ['service website', 'service site'] },
+  { key: 'product_website', name: 'Product Website', price: 7000, kw: ['product website', 'product site'] },
+  { key: 'semi_ecommerce', name: 'Semi E-commerce', price: 15000, kw: ['semi e-commerce', 'semi ecommerce', 'semi e commerce'] },
+  { key: 'full_ecommerce', name: 'Full E-commerce', price: 25000, kw: ['full e-commerce', 'full ecommerce', 'razorpay', 'full e commerce'] },
+  { key: 'logo_design', name: 'Logo Design', price: 2000, kw: ['logo'] },
+];
+
+const CAT_COLORS = ['#2a78d6', '#008300', '#e87ba4', '#eda100', '#1baf7a', '#eb6834', '#4a3aa7', '#e34948'];
+
+let state = { calls: [], callers: {}, recordings: [], stats: {}, loaded: false };
+
+async function fetchJSON(url, opts) {
+  const r = await fetch(url, opts);
+  if (!r.ok) throw new Error(`${url} → ${r.status}`);
+  return r.json();
+}
+
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.classList.remove('show'), 2600);
+}
+
+/* ---------- formatters ---------- */
+function inr(n) {
+  n = Math.round(n || 0);
+  return '₹' + n.toLocaleString('en-IN');
+}
+function fmtDate(iso) {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  if (isNaN(d)) return iso;
+  return d.toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+}
+function fmtDur(sec) {
+  sec = Math.round(sec || 0);
+  const m = Math.floor(sec / 60), s = sec % 60;
+  return m > 0 ? `${m}m ${s}s` : `${s}s`;
+}
+function fmtClock(sec) {
+  const m = Math.floor(sec / 60).toString().padStart(2, '0');
+  const s = Math.floor(sec % 60).toString().padStart(2, '0');
+  return `${m}:${s}`;
+}
+function esc(s) { return (s ?? '').toString().replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+/* ---------- classification ---------- */
+function classifyOutcome(call) {
+  const text = (call.summary || '').toLowerCase();
+  if (!text) {
+    if ((call.turns || 0) <= 1) return 'dropped';
+    return 'interested';
+  }
+  if (/escalat/.test(text)) return 'escalated';
+  if (/\bbook(ed|ing)?\b|confirmed|appointment/.test(text)) return 'booked';
+  if (/interest/.test(text)) return 'interested';
+  if (/drop|hang ?up|abandon|no response|disconnect/.test(text)) return 'dropped';
+  return (call.turns || 0) <= 1 ? 'dropped' : 'interested';
+}
+const OUTCOME_BADGE = {
+  booked: 'badge-good', interested: 'badge-warning', escalated: 'badge-critical', dropped: 'badge-muted',
+};
+const OUTCOME_LABEL = { booked: 'Booked', interested: 'Interested', escalated: 'Escalated', dropped: 'Dropped' };
+
+function callText(call) {
+  const t = (call.transcript || []).map(m => m.content || '').join(' ');
+  return `${call.summary || ''} ${t}`.toLowerCase();
+}
+function detectServices(call) {
+  const text = callText(call);
+  const hits = SERVICES.filter(s => s.kw.some(k => text.includes(k)));
+  if (hits.length) return hits.map(h => h.key);
+  if (/e-?commerce/.test(text)) return ['full_ecommerce']; // ambiguous mention, best-effort bucket
+  if (/website|site\b/.test(text)) return ['service_website'];
+  return [];
+}
+
+/* ---------- localStorage helpers ---------- */
+const LS = {
+  get(key, fallback) { try { const v = localStorage.getItem('ira_dash_' + key); return v ? JSON.parse(v) : fallback; } catch { return fallback; } },
+  set(key, val) { localStorage.setItem('ira_dash_' + key, JSON.stringify(val)); },
+};
+
+/* ============================================================
+   Navigation
+   ============================================================ */
+const pageLoaders = {};
+document.querySelectorAll('.nav a').forEach(link => {
+  link.addEventListener('click', e => {
+    e.preventDefault();
+    document.querySelectorAll('.nav a').forEach(l => l.classList.remove('active'));
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    link.classList.add('active');
+    const page = link.dataset.page;
+    document.getElementById('page-' + page).classList.add('active');
+    if (pageLoaders[page]) pageLoaders[page]();
+  });
+});
+
+/* ============================================================
+   Data load
+   ============================================================ */
+async function loadAll() {
+  try {
+    const [stats, calls, callers, recordings] = await Promise.all([
+      fetchJSON(API.stats), fetchJSON(API.calls), fetchJSON(API.callers), fetchJSON(API.recordings),
+    ]);
+    state.stats = stats; state.calls = calls || []; state.callers = callers || {}; state.recordings = recordings || [];
+    state.loaded = true;
+    updateSidebarStatus();
+  } catch (e) {
+    console.error('Failed to load dashboard data', e);
+    toast('Could not reach the API — is the server running on :8090?');
+  }
+}
+
+function updateSidebarStatus() {
+  const active = state.stats.active_calls ?? 0;
+  const max = state.stats.max_concurrent ?? 5;
+  const dot = document.getElementById('sidebarDot');
+  const txt = document.getElementById('sidebarLiveText');
+  const busy = active >= max;
+  dot.classList.toggle('busy', busy);
+  txt.textContent = busy ? `At capacity (${active}/${max})` : `Available (${active}/${max} active)`;
+}
+
+/* ============================================================
+   PAGE 1 — OVERVIEW
+   ============================================================ */
+let chartVolume, chartServicePie;
+
+function renderStatCards() {
+  const s = state.stats;
+  const calls = state.calls;
+  const bookedCount = calls.filter(c => classifyOutcome(c) === 'booked').length;
+  const conv = calls.length ? Math.round((bookedCount / calls.length) * 100) : 0;
+  const revenue = calls.reduce((sum, c) => {
+    if (classifyOutcome(c) !== 'booked') return sum;
+    const svc = detectServices(c);
+    const price = svc.length ? Math.max(...svc.map(k => SERVICES.find(x => x.key === k).price)) : 0;
+    return sum + price;
+  }, 0);
+
+  const grid = document.getElementById('stats-grid');
+  grid.innerHTML = `
+    <div class="stat-card accent"><div class="label">Total Calls</div><div class="value">${s.total_calls ?? 0}</div><div class="sub">Last call ${s.last_call ? fmtDate(s.last_call) : '—'}</div></div>
+    <div class="stat-card"><div class="label">Total Duration</div><div class="value">${s.total_duration_minutes ?? 0}<small> min</small></div></div>
+    <div class="stat-card"><div class="label">Avg Turns / Call</div><div class="value">${s.avg_turns_per_call ?? 0}</div></div>
+    <div class="stat-card"><div class="label">Active Now</div><div class="value">${s.active_calls ?? 0}<small> / ${s.max_concurrent ?? 5}</small></div><div class="sub">${(s.active_calls ?? 0) >= (s.max_concurrent ?? 5) ? 'At capacity' : 'Capacity available'}</div></div>
+    <div class="stat-card"><div class="label">Conversion Rate</div><div class="value">${conv}%</div><div class="sub">${bookedCount} of ${calls.length} calls booked</div></div>
+    <div class="stat-card"><div class="label">Revenue Generated</div><div class="value">${inr(revenue)}</div><div class="sub">Estimated from booked-call service mentions</div></div>
+  `;
+}
+
+function last7Days() {
+  const days = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(); d.setDate(d.getDate() - i); d.setHours(0,0,0,0);
+    days.push(d);
+  }
+  return days;
+}
+
+function renderVolumeChart() {
+  const days = last7Days();
+  const counts = days.map(d => {
+    const next = new Date(d); next.setDate(next.getDate() + 1);
+    return state.calls.filter(c => { const t = new Date(c.timestamp); return t >= d && t < next; }).length;
+  });
+  const labels = days.map(d => d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric' }));
+  const ctx = document.getElementById('chartVolume');
+  if (chartVolume) chartVolume.destroy();
+  chartVolume = new Chart(ctx, {
+    type: 'bar',
+    data: { labels, datasets: [{ label: 'Calls', data: counts, backgroundColor: '#3987e5', borderRadius: 4, maxBarThickness: 28 }] },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => `${c.parsed.y} call${c.parsed.y===1?'':'s'}` } } },
+      scales: { y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: '#eceef6' } }, x: { grid: { display: false } } },
+    },
+  });
+}
+
+function serviceBreakdown() {
+  const counts = {}; SERVICES.forEach(s => counts[s.key] = 0);
+  let other = 0;
+  state.calls.forEach(c => {
+    const svcs = detectServices(c);
+    if (!svcs.length) { other++; return; }
+    svcs.forEach(k => counts[k]++);
+  });
+  const labels = SERVICES.map(s => s.name).concat(other ? ['Other / unspecified'] : []);
+  const data = SERVICES.map(s => counts[s.key]).concat(other ? [other] : []);
+  return { labels, data };
+}
+
+function renderServicePie() {
+  const { labels, data } = serviceBreakdown();
+  const ctx = document.getElementById('chartServicePie');
+  if (chartServicePie) chartServicePie.destroy();
+  if (!state.calls.length) {
+    ctx.getContext('2d').clearRect(0,0,ctx.width,ctx.height);
+    return;
+  }
+  chartServicePie = new Chart(ctx, {
+    type: 'doughnut',
+    data: { labels, datasets: [{ data, backgroundColor: CAT_COLORS.slice(0, labels.length), borderColor: '#fff', borderWidth: 2 }] },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 }, padding: 12 } } },
+    },
+  });
+}
+
+function renderHeatmap() {
+  const grid = { 0:[],1:[],2:[],3:[],4:[],5:[],6:[] };
+  for (let d=0; d<7; d++) grid[d] = new Array(24).fill(0);
+  state.calls.forEach(c => {
+    const dt = new Date(c.timestamp);
+    if (isNaN(dt)) return;
+    grid[dt.getDay()][dt.getHours()]++;
+  });
+  const max = Math.max(1, ...Object.values(grid).flat());
+  const days = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  const seqSteps = ['#f4f6fc','#cde2fb','#9ec5f4','#6da7ec','#3987e5','#256abf','#184f95','#0d366b'];
+  function colorFor(v) {
+    if (v === 0) return seqSteps[0];
+    const idx = Math.min(seqSteps.length - 1, Math.ceil((v / max) * (seqSteps.length - 1)));
+    return seqSteps[Math.max(1, idx)];
+  }
+  let html = `<div class="heatmap"><div></div>`;
+  for (let h=0; h<24; h+=2) html += `<div class="hourlabel" style="grid-column:span 2">${h}</div>`;
+  html += `</div><div class="heatmap" style="margin-top:2px">`;
+  for (let d=0; d<7; d++) {
+    html += `<div class="hlabel">${days[d]}</div>`;
+    for (let h=0; h<24; h++) {
+      const v = grid[d][h];
+      html += `<div class="hcell" title="${days[d]} ${h}:00 — ${v} call${v===1?'':'s'}" style="background:${colorFor(v)}"></div>`;
+    }
+  }
+  html += `</div>`;
+  if (!state.calls.length) html = `<div class="empty"><div class="icon">🕐</div><p>No calls yet</p><p class="hint">The heatmap fills in once calls start coming through.</p></div>`;
+  document.getElementById('heatmapWrap').innerHTML = html;
+}
+
+function renderActivityFeed() {
+  const events = [];
+  state.calls.forEach(c => {
+    const outcome = classifyOutcome(c);
+    events.push({ ts: c.timestamp, icon: '📞', text: `Call ended — ${c.turns} turns, ${fmtDur(c.duration_seconds)}${c.summary ? ' — ' + c.summary.split('\n')[0] : ''}` });
+    if (outcome === 'booked') events.push({ ts: c.timestamp, icon: '✅', text: `Booking made on call ${c.call_sid.slice(0,8)}…` });
+    if (outcome === 'escalated') events.push({ ts: c.timestamp, icon: '🚨', text: `Escalated to human — call ${c.call_sid.slice(0,8)}…` });
+  });
+  events.sort((a,b) => new Date(b.ts) - new Date(a.ts));
+  const top = events.slice(0, 10);
+  const el = document.getElementById('activityFeed');
+  if (!top.length) { el.innerHTML = `<div class="empty"><div class="icon">🗒️</div><p>No activity yet — start your first call!</p></div>`; return; }
+  el.innerHTML = top.map(e => `
+    <div style="display:flex;gap:10px;padding:9px 2px;border-bottom:1px solid var(--hairline)">
+      <span style="font-size:16px">${e.icon}</span>
+      <div><div style="font-size:12.5px">${esc(e.text)}</div><div style="font-size:10.5px;color:var(--text-muted);margin-top:2px">${fmtDate(e.ts)}</div></div>
+    </div>`).join('');
+}
+
+function renderOverview() {
+  renderStatCards();
+  renderVolumeChart();
+  renderServicePie();
+  renderHeatmap();
+  renderActivityFeed();
+}
+pageLoaders.overview = renderOverview;
+document.getElementById('refreshOverviewBtn').addEventListener('click', async () => { await loadAll(); renderOverview(); toast('Refreshed'); });
+
+/* ============================================================
+   PAGE 2 — CALL HISTORY
+   ============================================================ */
+let expandedCallSid = null;
+
+function filteredCalls() {
+  const q = document.getElementById('callSearch').value.trim().toLowerCase();
+  const from = document.getElementById('callDateFrom').value;
+  const to = document.getElementById('callDateTo').value;
+  const outcome = document.getElementById('callOutcomeFilter').value;
+  const durBucket = document.getElementById('callDurationFilter').value;
+
+  return state.calls.filter(c => {
+    if (q) {
+      const hay = `${c.call_sid} ${c.summary || ''} ${(c.transcript||[]).map(m=>m.content).join(' ')}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    if (from && new Date(c.timestamp) < new Date(from)) return false;
+    if (to && new Date(c.timestamp) > new Date(to + 'T23:59:59')) return false;
+    if (outcome && classifyOutcome(c) !== outcome) return false;
+    if (durBucket) {
+      const d = c.duration_seconds || 0;
+      if (durBucket === 'short' && !(d < 30)) return false;
+      if (durBucket === 'medium' && !(d >= 30 && d <= 120)) return false;
+      if (durBucket === 'long' && !(d > 120)) return false;
+    }
+    return true;
+  }).slice().reverse();
+}
+
+function recordingFor(callSid) {
+  return state.recordings.find(r => r.name === `${callSid}.wav`);
+}
+
+function renderCallsTable() {
+  const rows = filteredCalls();
+  const tbody = document.querySelector('#calls-table tbody');
+  if (!state.calls.length) {
+    tbody.innerHTML = `<tr><td colspan="7"><div class="empty"><div class="icon">📞</div><p>No calls yet — start your first call!</p></div></td></tr>`;
+    return;
+  }
+  if (!rows.length) {
+    tbody.innerHTML = `<tr><td colspan="7"><div class="empty"><div class="icon">🔍</div><p>No calls match these filters</p></div></td></tr>`;
+    return;
+  }
+  tbody.innerHTML = rows.map(c => {
+    const outcome = classifyOutcome(c);
+    const phone = phoneForCall(c);
+    const rec = recordingFor(c.call_sid);
+    return `
+    <tr class="row-click" data-sid="${esc(c.call_sid)}">
+      <td>${fmtDate(c.timestamp)}</td>
+      <td class="mono">${esc(phone || '—')}</td>
+      <td>${fmtDur(c.duration_seconds)}</td>
+      <td><span class="badge badge-primary">${c.turns}</span></td>
+      <td style="max-width:280px">${esc((c.summary || '—').split('\n')[0])}</td>
+      <td><span class="badge ${OUTCOME_BADGE[outcome]}">${OUTCOME_LABEL[outcome]}</span></td>
+      <td>${rec ? `<audio controls preload="none" src="${rec.url}" style="height:28px;max-width:150px"></audio>` : '<span class="badge badge-muted">None</span>'}</td>
+    </tr>
+    <tr class="expand-row" data-expand="${esc(c.call_sid)}" style="display:none"><td colspan="7"></td></tr>`;
+  }).join('');
+
+  tbody.querySelectorAll('tr.row-click').forEach(tr => {
+    tr.addEventListener('click', (e) => {
+      if (e.target.closest('audio')) return;
+      toggleExpand(tr.dataset.sid);
+    });
+  });
+}
+
+function phoneForCall(call) {
+  for (const [phone, data] of Object.entries(state.callers)) {
+    if (data.last_call === call.timestamp) return phone;
+  }
+  const t = (call.transcript || []).find(m => /\+?\d{10,}/.test(m.content || ''));
+  const m = t && t.content.match(/\+?\d{10,}/);
+  return m ? m[0] : '';
+}
+
+function toggleExpand(sid) {
+  const row = document.querySelector(`tr.expand-row[data-expand="${CSS.escape(sid)}"]`);
+  if (!row) return;
+  const isOpen = row.style.display !== 'none';
+  document.querySelectorAll('tr.expand-row').forEach(r => r.style.display = 'none');
+  if (isOpen) { expandedCallSid = null; return; }
+  const call = state.calls.find(c => c.call_sid === sid);
+  const cell = row.querySelector('td');
+  cell.innerHTML = call.transcript && call.transcript.length
+    ? `<div class="transcript">${call.transcript.map(m => `
+        <div class="msg ${m.role === 'user' ? 'user' : 'assistant'}">
+          <div class="who">${m.role === 'user' ? 'Customer' : 'IRA'}</div>${esc(m.content)}
+        </div>`).join('')}</div>`
+    : `<div class="empty" style="padding:16px"><p>No transcript recorded for this call.</p></div>`;
+  row.style.display = '';
+  expandedCallSid = sid;
+}
+
+function exportCallsCsv() {
+  const rows = filteredCalls();
+  const header = ['call_sid','timestamp','phone','duration_seconds','turns','outcome','summary'];
+  const lines = [header.join(',')];
+  rows.forEach(c => {
+    const vals = [c.call_sid, c.timestamp, phoneForCall(c), c.duration_seconds, c.turns, classifyOutcome(c), (c.summary||'').replace(/\n/g,' ')];
+    lines.push(vals.map(v => `"${String(v??'').replace(/"/g,'""')}"`).join(','));
+  });
+  const blob = new Blob([lines.join('\n')], { type: 'text/csv' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `ira-calls-${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+  toast('CSV exported');
+}
+
+['callSearch','callDateFrom','callDateTo','callOutcomeFilter','callDurationFilter'].forEach(id => {
+  document.getElementById(id).addEventListener('input', renderCallsTable);
+});
+document.getElementById('clearFiltersBtn').addEventListener('click', () => {
+  ['callSearch','callDateFrom','callDateTo'].forEach(id => document.getElementById(id).value = '');
+  ['callOutcomeFilter','callDurationFilter'].forEach(id => document.getElementById(id).value = '');
+  renderCallsTable();
+});
+document.getElementById('exportCsvBtn').addEventListener('click', exportCallsCsv);
+pageLoaders.calls = renderCallsTable;
+
+/* ============================================================
+   PAGE 3 — CALLER CRM
+   ============================================================ */
+let selectedCallerPhone = null;
+const QUICK_TAGS = ['hot lead', 'price shopper', 'ready to buy', 'needs follow-up', 'not interested'];
+
+function callerCallHistory(phone) {
+  return state.calls.filter(c => phoneForCall(c) === phone).sort((a,b) => new Date(b.timestamp) - new Date(a.timestamp));
+}
+
+function callerStatus(phone, data) {
+  const override = LS.get('caller_status_override', {})[phone];
+  if (override) return override;
+  const calls = callerCallHistory(phone);
+  if (calls.some(c => classifyOutcome(c) === 'booked')) return 'Converted';
+  const daysSinceLast = data.last_call ? (Date.now() - new Date(data.last_call)) / 86400000 : Infinity;
+  if (daysSinceLast > 30) return 'Lost';
+  if (data.interested_in && daysSinceLast <= 7) return 'Hot Lead';
+  if ((data.call_count || 0) > 1) return 'Returning';
+  return 'New';
+}
+const STATUS_BADGE = { 'New':'badge-primary', 'Returning':'badge-warning', 'Hot Lead':'badge-serious', 'Converted':'badge-good', 'Lost':'badge-muted' };
+
+function renderCallersList() {
+  const q = (document.getElementById('callerSearch').value || '').trim();
+  const entries = Object.entries(state.callers).filter(([phone]) => phone.includes(q));
+  const container = document.getElementById('callers-list');
+  if (!Object.keys(state.callers).length) {
+    container.innerHTML = `<div class="empty"><div class="icon">👥</div><p>No callers recorded yet</p></div>`;
+    return;
+  }
+  entries.sort((a,b) => new Date(b[1].last_call||0) - new Date(a[1].last_call||0));
+  container.innerHTML = '<h3 style="margin-bottom:10px">Known callers</h3>' + (entries.length ? entries.map(([phone, data]) => `
+    <div class="caller-row" data-phone="${esc(phone)}">
+      <div class="caller-info">
+        <div class="phone">${esc(phone)}</div>
+        <div class="meta">${data.last_call ? fmtDate(data.last_call) : '—'} · <span class="badge ${STATUS_BADGE[callerStatus(phone,data)]}" style="padding:1px 7px">${callerStatus(phone,data)}</span></div>
+      </div>
+      <div class="caller-count">${data.call_count || 0}</div>
+    </div>`).join('') : `<div class="empty"><p>No callers match "${esc(q)}"</p></div>`);
+
+  container.querySelectorAll('.caller-row').forEach(row => {
+    row.addEventListener('click', () => { selectedCallerPhone = row.dataset.phone; renderCallerDetail(); });
+  });
+}
+
+function renderCallerDetail() {
+  const el = document.getElementById('callerDetail');
+  if (!selectedCallerPhone || !state.callers[selectedCallerPhone]) {
+    el.innerHTML = `<div class="empty"><div class="icon">👤</div><p>Select a caller to view their profile</p></div>`;
+    return;
+  }
+  const phone = selectedCallerPhone;
+  const data = state.callers[phone];
+  const history = callerCallHistory(phone);
+  const notes = LS.get('caller_notes', {});
+  const tags = LS.get('caller_tags', {})[phone] || [];
+  const status = callerStatus(phone, data);
+
+  el.innerHTML = `
+    <div class="card-head">
+      <div><h3 style="font-size:17px">${esc(phone)}</h3><p class="hint">${data.call_count || 0} call${(data.call_count||0)===1?'':'s'} · first ${data.first_call?fmtDate(data.first_call):'—'} · last ${data.last_call?fmtDate(data.last_call):'—'}</p></div>
+      <select id="statusOverride" class="btn-sm">
+        ${Object.keys(STATUS_BADGE).map(s => `<option value="${s}" ${s===status?'selected':''}>${s}</option>`).join('')}
+      </select>
+    </div>
+
+    <div style="margin:6px 0 14px"><strong style="font-size:12px;color:var(--text-muted)">Interested in:</strong> ${esc(data.interested_in || '—')}</div>
+    <div style="margin-bottom:14px"><strong style="font-size:12px;color:var(--text-muted)">Last summary:</strong><br>${esc(data.last_summary || '—')}</div>
+
+    <div style="margin-bottom:16px">
+      <label class="small">Tags</label>
+      <div id="tagChips" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">
+        ${tags.map(t => `<span class="tag-chip">${esc(t)}<button data-tag="${esc(t)}">✕</button></span>`).join('')}
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px">
+        ${QUICK_TAGS.filter(t => !tags.includes(t)).map(t => `<button class="tag-suggest" data-add="${esc(t)}">+ ${t}</button>`).join('')}
+      </div>
+    </div>
+
+    <div style="margin-bottom:18px">
+      <label class="small">Notes (internal)</label>
+      <textarea id="callerNotes" rows="3" style="width:100%">${esc(notes[phone] || '')}</textarea>
+      <button class="btn btn-sm btn-primary" id="saveNoteBtn" style="margin-top:8px">Save note</button>
+    </div>
+
+    <h3 style="margin-bottom:10px">Call history &amp; timeline</h3>
+    ${history.length ? `<div class="timeline">${history.map(c => `
+      <div class="tl-item">
+        <div class="tl-date">${fmtDate(c.timestamp)} · ${fmtDur(c.duration_seconds)} · <span class="badge ${OUTCOME_BADGE[classifyOutcome(c)]}">${OUTCOME_LABEL[classifyOutcome(c)]}</span></div>
+        <div style="font-size:12.5px;margin-top:3px">${esc((c.summary||'No summary').split('\n')[0])}</div>
+      </div>`).join('')}</div>` : `<p class="hint">No matched call records for this number.</p>`}
+  `;
+
+  document.getElementById('statusOverride').addEventListener('change', (e) => {
+    const overrides = LS.get('caller_status_override', {});
+    overrides[phone] = e.target.value;
+    LS.set('caller_status_override', overrides);
+    renderCallersList();
+    toast('Status updated');
+  });
+  el.querySelectorAll('[data-add]').forEach(btn => btn.addEventListener('click', () => {
+    const all = LS.get('caller_tags', {});
+    all[phone] = [...(all[phone]||[]), btn.dataset.add];
+    LS.set('caller_tags', all);
+    renderCallerDetail();
+  }));
+  el.querySelectorAll('[data-tag]').forEach(btn => btn.addEventListener('click', () => {
+    const all = LS.get('caller_tags', {});
+    all[phone] = (all[phone]||[]).filter(t => t !== btn.dataset.tag);
+    LS.set('caller_tags', all);
+    renderCallerDetail();
+  }));
+  document.getElementById('saveNoteBtn').addEventListener('click', () => {
+    const all = LS.get('caller_notes', {});
+    all[phone] = document.getElementById('callerNotes').value;
+    LS.set('caller_notes', all);
+    toast('Note saved');
+  });
+}
+
+document.getElementById('callerSearch').addEventListener('input', renderCallersList);
+pageLoaders.callers = () => { renderCallersList(); renderCallerDetail(); };
+
+/* ============================================================
+   PAGE 4 — RECORDINGS
+   ============================================================ */
+function renderRecordings() {
+  const container = document.getElementById('recordings-list');
+  if (!state.recordings.length) {
+    container.innerHTML = `<div class="card"><div class="empty"><div class="icon">🎙️</div><p>No recordings yet</p><p class="hint">Recordings appear here after calls complete.</p></div></div>`;
+    return;
+  }
+  const sort = document.getElementById('recSort').value;
+  const withMeta = state.recordings.map(r => {
+    const sid = r.name.replace(/\.wav$/, '');
+    const call = state.calls.find(c => c.call_sid === sid);
+    return { ...r, sid, call };
+  });
+  withMeta.sort((a,b) => {
+    if (sort === 'size_desc') return b.size_kb - a.size_kb;
+    if (sort === 'duration_desc') return (b.call?.duration_seconds||0) - (a.call?.duration_seconds||0);
+    if (sort === 'date_asc') return (a.call?.timestamp||'').localeCompare(b.call?.timestamp||'');
+    return (b.call?.timestamp||'').localeCompare(a.call?.timestamp||'') || b.name.localeCompare(a.name);
+  });
+
+  container.innerHTML = withMeta.map(r => `
+    <div class="recording-card">
+      <div class="recording-head">
+        <div>
+          <div class="mono" style="font-size:12.5px;font-weight:700;color:var(--text)">${esc(r.sid.slice(0,8))}…</div>
+          <div class="hint" style="font-size:11.5px;color:var(--text-muted)">${r.call ? fmtDate(r.call.timestamp) : 'Unmatched'} · ${r.call ? fmtDur(r.call.duration_seconds) : '—'} · ${r.size_kb} KB</div>
+        </div>
+        <div class="field-row">
+          <audio controls preload="none" src="${r.url}" style="height:32px"></audio>
+          <a class="btn btn-sm" href="${r.url}" download>⬇ Download</a>
+          <button class="btn btn-sm" data-wave="${esc(r.url)}" data-target="wf-${esc(r.sid)}">〜 Waveform</button>
+        </div>
+      </div>
+      <canvas class="waveform" id="wf-${esc(r.sid)}" style="display:none"></canvas>
+      ${r.call ? `<details style="margin-top:10px"><summary style="cursor:pointer;font-size:12px;color:var(--primary);font-weight:600">Transcript</summary>
+        <div class="transcript" style="max-height:260px;margin-top:8px">${(r.call.transcript||[]).map(m => `<div class="msg ${m.role==='user'?'user':'assistant'}"><div class="who">${m.role==='user'?'Customer':'IRA'}</div>${esc(m.content)}</div>`).join('') || '<p class="hint">No transcript.</p>'}</div>
+      </details>` : ''}
+    </div>
+  `).join('');
+
+  container.querySelectorAll('[data-wave]').forEach(btn => btn.addEventListener('click', () => drawWaveform(btn.dataset.wave, btn.dataset.target)));
+}
+
+async function drawWaveform(url, canvasId) {
+  const canvas = document.getElementById(canvasId);
+  if (canvas.dataset.rendered) { canvas.style.display = canvas.style.display === 'none' ? 'block' : 'none'; return; }
+  canvas.style.display = 'block';
+  canvas.width = canvas.clientWidth || 500; canvas.height = 52;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#8a90a3'; ctx.font = '11px sans-serif'; ctx.fillText('Loading waveform…', 8, 28);
+  try {
+    const buf = await (await fetch(url)).arrayBuffer();
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const audioBuf = await audioCtx.decodeAudioData(buf);
+    const data = audioBuf.getChannelData(0);
+    const step = Math.ceil(data.length / canvas.width);
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    ctx.fillStyle = '#3987e5';
+    for (let i = 0; i < canvas.width; i++) {
+      let min = 1, max = -1;
+      for (let j = 0; j < step; j++) {
+        const v = data[i*step+j] || 0;
+        if (v < min) min = v; if (v > max) max = v;
+      }
+      const y1 = (1+min) * canvas.height/2, y2 = (1+max) * canvas.height/2;
+      ctx.fillRect(i, y1, 1, Math.max(1, y2-y1));
+    }
+    canvas.dataset.rendered = '1';
+    audioCtx.close();
+  } catch (e) {
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    ctx.fillStyle = '#8a90a3'; ctx.fillText('Could not decode audio for waveform', 8, 28);
+  }
+}
+
+document.getElementById('recSort').addEventListener('change', renderRecordings);
+pageLoaders.recordings = renderRecordings;
+
+/* ============================================================
+   PAGE 5 — LIVE CALL (WebRTC)
+   ============================================================ */
+let pc = null, isConnected = false, pcId = null, callStartTs = null, timerInterval = null;
+let iceCandidates = [], iceSendInterval = null;
+let localAnalyser, remoteAnalyser, audioCtxLive, waveRAF;
+
+function setStep(step) {
+  ['stepConnecting','stepConnected','stepListening','stepSpeaking','stepEnded'].forEach(id => document.getElementById(id).classList.remove('on'));
+  if (step) document.getElementById('step' + step).classList.add('on');
+}
+
+document.getElementById('micBtn').addEventListener('click', () => isConnected ? disconnect() : connect());
+document.getElementById('endCallBtn').addEventListener('click', disconnect);
+
+async function sendIceCandidates() {
+  if (!pcId || !iceCandidates.length) return;
+  const batch = iceCandidates.splice(0);
+  try { await fetch('/offer', { method: 'PATCH', headers: {'Content-Type':'application/json'}, body: JSON.stringify({pc_id: pcId, candidates: batch}) }); } catch(e) {}
+}
+
+async function connect() {
+  const status = document.getElementById('callStatus');
+  const btn = document.getElementById('micBtn');
+  status.textContent = 'Connecting...'; status.className = 'call-status';
+  setStep('Connecting');
+  document.getElementById('liveTranscriptWrap').style.display = 'none';
+
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+    pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
+
+    pc.onicecandidate = (e) => { if (e.candidate) iceCandidates.push({ candidate: e.candidate.candidate, sdpMid: e.candidate.sdpMid, sdpMLineIndex: e.candidate.sdpMLineIndex }); };
+    iceSendInterval = setInterval(sendIceCandidates, 200);
+
+    stream.getTracks().forEach(t => pc.addTrack(t, stream));
+    setupWave(stream, 'local');
+
+    pc.ontrack = (e) => {
+      const a = new Audio(); a.srcObject = e.streams[0]; a.play().catch(()=>{});
+      setupWave(e.streams[0], 'remote');
+    };
+    pc.onconnectionstatechange = () => {
+      if (pc.connectionState === 'connected') {
+        status.textContent = '🟢 Connected — talking to IRA'; status.className = 'call-status connected';
+        setStep('Connected');
+        callStartTs = Date.now();
+        document.getElementById('callTimer').style.display = 'block';
+        document.getElementById('endCallBtn').style.display = 'inline-flex';
+        document.getElementById('waveCanvas').style.display = 'block';
+        timerInterval = setInterval(() => { document.getElementById('callTimer').textContent = fmtClock((Date.now()-callStartTs)/1000); }, 1000);
+      } else if (pc.connectionState === 'failed' || pc.connectionState === 'disconnected') disconnect();
+    };
+
+    const offer = await pc.createOffer();
+    await pc.setLocalDescription(offer);
+
+    const resp = await fetch('/offer', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({sdp: offer.sdp, type: offer.type}) });
+    if (!resp.ok) throw new Error(`Server ${resp.status}`);
+    const answer = await resp.json();
+    pcId = answer.pc_id;
+    await pc.setRemoteDescription(new RTCSessionDescription({sdp: answer.sdp, type: answer.type}));
+
+    isConnected = true;
+    btn.classList.add('active'); btn.innerHTML = '⏹';
+  } catch (err) {
+    status.textContent = '❌ ' + err.message; status.className = 'call-status';
+    setStep(null);
+  }
+}
+
+function setupWave(stream, who) {
+  if (!audioCtxLive) audioCtxLive = new (window.AudioContext || window.webkitAudioContext)();
+  const src = audioCtxLive.createMediaStreamSource(stream);
+  const analyser = audioCtxLive.createAnalyser();
+  analyser.fftSize = 256;
+  src.connect(analyser);
+  if (who === 'local') localAnalyser = analyser; else remoteAnalyser = analyser;
+  if (!waveRAF) drawLiveWave();
+}
+
+function drawLiveWave() {
+  const canvas = document.getElementById('waveCanvas');
+  canvas.width = canvas.clientWidth || 460; canvas.height = 64;
+  const ctx = canvas.getContext('2d');
+  const buf = new Uint8Array(128);
+
+  function frame() {
+    if (!isConnected) { waveRAF = null; return; }
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    let localLevel = 0, remoteLevel = 0;
+    if (localAnalyser) { localAnalyser.getByteTimeDomainData(buf); localLevel = rms(buf); }
+    if (remoteAnalyser) { remoteAnalyser.getByteTimeDomainData(buf); remoteLevel = rms(buf); }
+
+    ctx.fillStyle = '#6c5ce7';
+    const bars = 40;
+    for (let i = 0; i < bars; i++) {
+      const amp = (localLevel + Math.random()*0.05) * Math.sin((i/bars)*Math.PI);
+      const h = Math.max(2, amp * canvas.height * 3);
+      ctx.fillRect(i*(canvas.width/bars), (canvas.height-h)/2, (canvas.width/bars)-2, h);
+    }
+    const speaking = remoteLevel > 0.02;
+    const listening = localLevel > 0.02;
+    document.getElementById('stepSpeaking').classList.toggle('on', speaking);
+    document.getElementById('stepListening').classList.toggle('on', listening && !speaking);
+    waveRAF = requestAnimationFrame(frame);
+  }
+  waveRAF = requestAnimationFrame(frame);
+}
+function rms(buf) {
+  let sum = 0;
+  for (let i = 0; i < buf.length; i++) { const v = (buf[i]-128)/128; sum += v*v; }
+  return Math.sqrt(sum / buf.length);
+}
+
+async function disconnect() {
+  if (iceSendInterval) { clearInterval(iceSendInterval); iceSendInterval = null; }
+  if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+  if (pc) { pc.close(); pc = null; }
+  isConnected = false; pcId = null; iceCandidates = [];
+  localAnalyser = remoteAnalyser = null;
+  document.getElementById('micBtn').classList.remove('active');
+  document.getElementById('micBtn').innerHTML = '🎤';
+  document.getElementById('callStatus').textContent = 'Call ended.';
+  document.getElementById('callStatus').className = 'call-status';
+  document.getElementById('endCallBtn').style.display = 'none';
+  document.getElementById('waveCanvas').style.display = 'none';
+  setStep('Ended');
+
+  toast('Loading transcript…');
+  setTimeout(async () => {
+    try {
+      const calls = await fetchJSON(API.calls);
+      state.calls = calls;
+      const latest = calls.slice().sort((a,b) => new Date(b.timestamp)-new Date(a.timestamp))[0];
+      if (latest) {
+        document.getElementById('liveTranscriptWrap').style.display = 'block';
+        document.getElementById('liveTranscript').innerHTML = (latest.transcript||[]).map(m =>
+          `<div class="msg ${m.role==='user'?'user':'assistant'}"><div class="who">${m.role==='user'?'Customer':'IRA'}</div>${esc(m.content)}</div>`
+        ).join('') || '<p class="hint">No transcript captured.</p>';
+      }
+    } catch(e) {}
+  }, 1500);
+}
+pageLoaders.live = () => {};
+
+/* ============================================================
+   PAGE 6 — ANALYTICS
+   ============================================================ */
+let chartDurationHist, chartTrends, chartServiceBar, chartDropoff;
+
+function renderFunnel() {
+  const calls = state.calls;
+  const total = calls.length;
+  const interested = calls.filter(c => ['interested','booked','escalated'].includes(classifyOutcome(c))).length;
+  const quoted = calls.filter(c => /₹|rs\.?\s?\d|price|rate|cost|ధర/i.test(callText(c))).length;
+  const booked = calls.filter(c => classifyOutcome(c) === 'booked').length;
+  const manualBookings = LS.get('bookings', []);
+  const paid = manualBookings.filter(b => b.status === 'Completed').length;
+
+  const stages = [
+    { label: 'Calls', value: total },
+    { label: 'Interested', value: Math.min(interested, total) },
+    { label: 'Quoted', value: Math.min(quoted, total) },
+    { label: 'Booked', value: booked },
+    { label: 'Paid', value: paid },
+  ];
+  const max = Math.max(1, total);
+  const wrap = document.getElementById('funnelWrap');
+  if (!total) { wrap.innerHTML = `<div class="empty"><div class="icon">📉</div><p>No calls yet to build a funnel</p></div>`; return; }
+  wrap.innerHTML = stages.map(s => `
+    <div class="fstep">
+      <span>${s.label}</span>
+      <div class="fbar-track"><div class="fbar" style="width:${Math.max(3,(s.value/max)*100)}%"></div></div>
+      <strong>${s.value}</strong>
+    </div>`).join('') + `<p class="hint" style="margin-top:6px;font-size:11px;color:var(--text-muted)">Quoted = mentions a price/₹ in transcript · Paid = manual bookings marked "Completed"</p>`;
+}
+
+function renderDurationHist() {
+  const bins = [[0,15],[15,30],[30,60],[60,120],[120,180],[180,Infinity]];
+  const labels = ['0–15s','15–30s','30–60s','1–2m','2–3m','3m+'];
+  const counts = bins.map(([lo,hi]) => state.calls.filter(c => (c.duration_seconds||0) >= lo && (c.duration_seconds||0) < hi).length);
+  const ctx = document.getElementById('chartDurationHist');
+  if (chartDurationHist) chartDurationHist.destroy();
+  chartDurationHist = new Chart(ctx, {
+    type: 'bar',
+    data: { labels, datasets: [{ data: counts, backgroundColor: '#3987e5', borderRadius: 4, maxBarThickness: 34 }] },
+    options: { responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{ y:{beginAtZero:true,ticks:{precision:0},grid:{color:'#eceef6'}}, x:{grid:{display:false}} } },
+  });
+}
+
+function renderServiceBar() {
+  const { labels, data } = serviceBreakdown();
+  const ctx = document.getElementById('chartServiceBar');
+  if (chartServiceBar) chartServiceBar.destroy();
+  chartServiceBar = new Chart(ctx, {
+    type: 'bar',
+    data: { labels, datasets: [{ data, backgroundColor: CAT_COLORS.slice(0,labels.length), borderRadius: 4, maxBarThickness: 22 }] },
+    options: { indexAxis:'y', responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{ x:{beginAtZero:true,ticks:{precision:0},grid:{color:'#eceef6'}}, y:{grid:{display:false}} } },
+  });
+}
+
+function renderDropoff() {
+  const dropped = state.calls.filter(c => classifyOutcome(c) === 'dropped');
+  const bins = [[0,1],[2,3],[4,5],[6,8],[9,Infinity]];
+  const labels = ['0–1 turns','2–3 turns','4–5 turns','6–8 turns','9+ turns'];
+  const counts = bins.map(([lo,hi]) => dropped.filter(c => (c.turns||0) >= lo && (c.turns||0) <= hi).length);
+  const ctx = document.getElementById('chartDropoff');
+  if (chartDropoff) chartDropoff.destroy();
+  chartDropoff = new Chart(ctx, {
+    type: 'bar',
+    data: { labels, datasets: [{ data: counts, backgroundColor: '#e34948', borderRadius: 4, maxBarThickness: 34 }] },
+    options: { responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{ y:{beginAtZero:true,ticks:{precision:0},grid:{color:'#eceef6'}}, x:{grid:{display:false}} } },
+  });
+}
+
+let trendsRange = '14d';
+function renderTrends() {
+  let buckets = [];
+  const now = new Date();
+  if (trendsRange === '14d') {
+    for (let i=13;i>=0;i--){ const d=new Date(now); d.setDate(d.getDate()-i); d.setHours(0,0,0,0); buckets.push({label:d.toLocaleDateString('en-IN',{day:'numeric',month:'short'}), from:d, to:new Date(d.getTime()+86400000)}); }
+  } else if (trendsRange === '8w') {
+    for (let i=7;i>=0;i--){ const d=new Date(now); d.setDate(d.getDate()-i*7-6); d.setHours(0,0,0,0); const to=new Date(d.getTime()+7*86400000); buckets.push({label:`${d.getDate()}/${d.getMonth()+1}`, from:d, to}); }
+  } else {
+    for (let i=5;i>=0;i--){ const d=new Date(now.getFullYear(), now.getMonth()-i, 1); const to=new Date(now.getFullYear(), now.getMonth()-i+1, 1); buckets.push({label:d.toLocaleDateString('en-IN',{month:'short'}), from:d, to}); }
+  }
+  const data = buckets.map(b => state.calls.filter(c => { const t=new Date(c.timestamp); return t>=b.from && t<b.to; }).length);
+  const ctx = document.getElementById('chartTrends');
+  if (chartTrends) chartTrends.destroy();
+  chartTrends = new Chart(ctx, {
+    type: 'line',
+    data: { labels: buckets.map(b=>b.label), datasets: [{ data, borderColor:'#3987e5', backgroundColor:'rgba(57,135,229,.1)', fill:true, tension:.25, borderWidth:2, pointRadius:3, pointBackgroundColor:'#3987e5' }] },
+    options: { responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{ y:{beginAtZero:true,ticks:{precision:0},grid:{color:'#eceef6'}}, x:{grid:{display:false}} } },
+  });
+}
+document.querySelectorAll('[data-range]').forEach(btn => btn.addEventListener('click', () => {
+  document.querySelectorAll('[data-range]').forEach(b=>b.classList.remove('active','btn-primary'));
+  btn.classList.add('btn-primary');
+  trendsRange = btn.dataset.range;
+  renderTrends();
+}));
+
+function renderTopics() {
+  const KEYWORDS = ['website','ecommerce','e-commerce','logo','price','discount','razorpay','payment','delivery','appointment','meeting','domain','hosting','maintenance','design','ధర','వెబ్‌సైట్'];
+  const counts = {};
+  state.calls.forEach(c => {
+    const text = callText(c);
+    KEYWORDS.forEach(k => { if (text.includes(k)) counts[k] = (counts[k]||0)+1; });
+  });
+  const sorted = Object.entries(counts).sort((a,b)=>b[1]-a[1]).slice(0,10);
+  const el = document.getElementById('topicsList');
+  if (!sorted.length) { el.innerHTML = `<div class="empty"><p>No keyword mentions detected yet</p></div>`; return; }
+  const max = sorted[0][1];
+  el.innerHTML = sorted.map(([k,v]) => `
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:9px">
+      <div style="width:110px;font-size:12px;text-transform:capitalize">${esc(k)}</div>
+      <div style="flex:1;background:var(--bg);border-radius:5px;height:16px;overflow:hidden"><div style="width:${(v/max)*100}%;height:100%;background:var(--seq-400);border-radius:5px"></div></div>
+      <div style="width:22px;text-align:right;font-size:12px;font-weight:700">${v}</div>
+    </div>`).join('');
+}
+
+function renderCostPanel() {
+  const rates = LS.get('cost_rates', { deepgram: 0.65, llm: 0.35, cartesia: 2.8 });
+  const totalMin = state.stats.total_duration_minutes || 0;
+  const totalCalls = state.calls.length || 1;
+  const perMin = rates.deepgram + rates.llm + rates.cartesia;
+  const total = perMin * totalMin;
+  const perCall = total / totalCalls;
+  document.getElementById('costPanel').innerHTML = `
+    <div class="stats-grid" style="grid-template-columns:repeat(2,1fr);margin-bottom:14px">
+      <div class="stat-card" style="box-shadow:none"><div class="label">Est. total cost</div><div class="value" style="font-size:20px">${inr(total)}</div></div>
+      <div class="stat-card" style="box-shadow:none"><div class="label">Est. cost / call</div><div class="value" style="font-size:20px">${inr(perCall)}</div></div>
+    </div>
+    <div class="field-row">
+      <div class="field"><label class="small">Deepgram ₹/min</label><input type="number" step="0.01" id="rateDeepgram" value="${rates.deepgram}" style="width:100px"></div>
+      <div class="field"><label class="small">LLM ₹/min</label><input type="number" step="0.01" id="rateLlm" value="${rates.llm}" style="width:100px"></div>
+      <div class="field"><label class="small">Cartesia ₹/min</label><input type="number" step="0.01" id="rateCartesia" value="${rates.cartesia}" style="width:100px"></div>
+      <button class="btn btn-sm btn-primary" id="saveRatesBtn" style="margin-top:17px">Save rates</button>
+    </div>`;
+  document.getElementById('saveRatesBtn').addEventListener('click', () => {
+    LS.set('cost_rates', {
+      deepgram: parseFloat(document.getElementById('rateDeepgram').value)||0,
+      llm: parseFloat(document.getElementById('rateLlm').value)||0,
+      cartesia: parseFloat(document.getElementById('rateCartesia').value)||0,
+    });
+    renderCostPanel();
+    toast('Rates saved');
+  });
+}
+
+function renderAnalytics() {
+  renderFunnel(); renderDurationHist(); renderServiceBar(); renderDropoff(); renderTrends(); renderTopics(); renderCostPanel();
+}
+pageLoaders.analytics = renderAnalytics;
+
+/* ============================================================
+   PAGE 7 — SETTINGS
+   ============================================================ */
+const SYSTEM_PROMPT_TEXT = `You are IRA, the Telugu-speaking phone sales assistant for StaffArc, a digital agency in Hyderabad. You are on a live voice call and your replies are spoken aloud by a TTS engine, so:
+- Reply in Telugu only (English technical/brand terms like "website", "Razorpay", "Google login" are fine inline).
+- Keep every reply to ONE short sentence — phone callers lose patience with long answers.
+- Never use emojis, bullet points, markdown, or any formatting that can't be spoken aloud.
+- Address the caller as "సార్" naturally, not on every single sentence.
+
+StaffArc pricing — never invent a price or feature that isn't listed here:
+- Service Website: ₹5,000 — say "ఐదు వేలు"
+- Product Website: ₹7,000 — say "ఏడు వేలు"
+- Semi E-commerce (admin panel, promotions, product management, NO payment gateway): ₹15,000 — say "పదిహేను వేలు"
+- Full E-commerce (Razorpay, Google login, order management, full product listing): ₹25,000 — say "ఇరవై ఐదు వేలు"
+- Logo Design: ₹2,000 — say "రెండు వేలు"
+
+Always speak prices as the Telugu words shown above, never as digits. The most common mistake is confusing Semi and Full e-commerce: Semi has NO payment gateway, Full has Razorpay + Google login + a complete order system. Never say ₹5,000 for full e-commerce — it is ₹25,000.
+
+You have tools to check appointment slot availability, book a slot, and escalate the caller to a human StaffArc team member. When the caller asks to schedule a call/meeting, or asks to speak to a person, actually call the tool — don't just say you will.`;
+
+function renderApiStatus() {
+  const active = state.stats.active_calls ?? 0;
+  const max = state.stats.max_concurrent ?? 5;
+  const pipelineUp = state.loaded;
+  const items = [
+    { name: 'Voice pipeline (this server)', desc: pipelineUp ? `Accepting calls (${active}/${max} active)` : 'Unreachable', up: pipelineUp ? 'up' : 'down' },
+    { name: 'Deepgram STT', desc: 'Configured via DEEPGRAM_API_KEY', up: 'unknown' },
+    { name: 'Cartesia TTS', desc: 'Configured via CARTESIA_API_KEY', up: 'unknown' },
+    { name: 'LLM (OpenAI-compatible)', desc: 'Configured via LLM_URL / OPENAI_API_KEY', up: 'unknown' },
+    { name: 'Exotel (phone calls)', desc: 'Webhook at /exotel-app (main.py)', up: 'unknown' },
+  ];
+  document.getElementById('apiStatusGrid').innerHTML = items.map(i => `
+    <div class="status-item">
+      <span class="dot2 ${i.up}"></span>
+      <div><div class="name">${esc(i.name)}</div><div class="desc">${esc(i.desc)}</div></div>
+    </div>`).join('');
+}
+
+function renderConfigBoxes() {
+  const s = state.stats;
+  document.getElementById('rateLimitBox').innerHTML = `
+    <div class="sub" style="margin-bottom:8px">Max concurrent calls: <strong>${s.max_concurrent ?? 5}</strong></div>
+    <div class="sub" style="margin-bottom:8px">Max calls / IP / hour: <strong>${s.max_per_ip_hour ?? 10}</strong></div>
+    <div class="sub">Currently active: <strong>${s.active_calls ?? 0}</strong></div>
+    <p class="hint" style="margin-top:10px;font-size:11px;color:var(--text-muted)">Set via MAX_CONCURRENT_CALLS / MAX_CALLS_PER_IP_HOUR env vars (rate_limit.py)</p>`;
+  document.getElementById('timeoutBox').innerHTML = `
+    <div class="sub" style="margin-bottom:8px">Silence timeout: <strong>60s</strong></div>
+    <div class="sub">Goodbye message plays, then call ends after 4s grace.</div>
+    <p class="hint" style="margin-top:10px;font-size:11px;color:var(--text-muted)">Set via CALL_TIMEOUT_SECS env var (timeout.py)</p>`;
+  document.getElementById('voiceBox').innerHTML = `
+    <div class="sub" style="margin-bottom:8px">TTS model: <strong>sonic-3.5</strong></div>
+    <div class="sub" style="margin-bottom:8px">Language: <strong>Telugu (te)</strong></div>
+    <div class="sub" style="margin-bottom:8px">Speed: <strong>1.05×</strong></div>
+    <div class="sub">Filler phrase: <strong>హ్మ్మ్</strong> (0.6s delay)</div>
+    <p class="hint" style="margin-top:10px;font-size:11px;color:var(--text-muted)">Voice ID set via CARTESIA_VOICE_FEMALE env var (bot.py)</p>`;
+}
+
+function renderSystemPrompt() {
+  const override = LS.get('system_prompt_override', null);
+  document.getElementById('systemPromptBox').textContent = override ?? SYSTEM_PROMPT_TEXT;
+}
+document.getElementById('editPromptBtn').addEventListener('click', () => {
+  const box = document.getElementById('systemPromptBox');
+  const editing = box.isContentEditable;
+  box.contentEditable = !editing;
+  box.style.outline = editing ? 'none' : '2px solid var(--primary)';
+  document.getElementById('editPromptBtn').textContent = editing ? 'Edit locally' : 'Save (local only)';
+  if (editing) { LS.set('system_prompt_override', box.textContent); toast('Saved locally — edit voice/bot.py to change the real prompt'); }
+});
+
+function renderPricingTable() {
+  const overrides = LS.get('pricing_overrides', {});
+  const tbody = document.querySelector('#pricingTable tbody');
+  tbody.innerHTML = SERVICES.map(s => `
+    <tr><td>${esc(s.name)}</td><td><input type="number" data-svc="${s.key}" value="${overrides[s.key] ?? s.price}" style="width:120px"></td></tr>`).join('');
+  tbody.querySelectorAll('input').forEach(inp => inp.addEventListener('change', () => {
+    const ov = LS.get('pricing_overrides', {});
+    ov[inp.dataset.svc] = parseFloat(inp.value) || 0;
+    LS.set('pricing_overrides', ov);
+    toast('Saved locally');
+  }));
+}
+document.getElementById('resetPricingBtn').addEventListener('click', () => { LS.set('pricing_overrides', {}); renderPricingTable(); toast('Reset to defaults'); });
+
+function renderSettings() { renderApiStatus(); renderConfigBoxes(); renderSystemPrompt(); renderPricingTable(); }
+pageLoaders.settings = renderSettings;
+
+/* ============================================================
+   PAGE 8 — BOOKINGS
+   ============================================================ */
+let calMonth = new Date(); calMonth.setDate(1);
+
+function getBookings() { return LS.get('bookings', []); }
+function saveBookings(list) { LS.set('bookings', list); }
+
+function renderCalendar() {
+  document.getElementById('calMonthLabel').textContent = calMonth.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
+  const bookings = getBookings();
+  const first = new Date(calMonth.getFullYear(), calMonth.getMonth(), 1);
+  const startDow = first.getDay();
+  const daysInMonth = new Date(calMonth.getFullYear(), calMonth.getMonth()+1, 0).getDate();
+  const today = new Date();
+  const dows = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  let html = dows.map(d => `<div class="dow">${d}</div>`).join('');
+  for (let i=0;i<startDow;i++) html += `<div class="cell" style="border:none"></div>`;
+  for (let d=1; d<=daysInMonth; d++) {
+    const dateStr = `${calMonth.getFullYear()}-${String(calMonth.getMonth()+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const isToday = today.getFullYear()===calMonth.getFullYear() && today.getMonth()===calMonth.getMonth() && today.getDate()===d;
+    const dayBookings = bookings.filter(b => b.date === dateStr);
+    html += `<div class="cell ${isToday?'today':''}"><div class="dnum">${d}</div>${dayBookings.map(b => `<div class="booking-pill" data-id="${b.id}" title="${esc(b.phone)} — ${esc(b.service)}">${esc(b.time)} ${esc(b.phone.slice(-4))}</div>`).join('')}</div>`;
+  }
+  document.getElementById('calendarGrid').innerHTML = html;
+  document.getElementById('calendarGrid').querySelectorAll('.booking-pill').forEach(p => p.addEventListener('click', () => openBooking(p.dataset.id)));
+}
+
+document.getElementById('calPrev').addEventListener('click', () => { calMonth.setMonth(calMonth.getMonth()-1); renderCalendar(); });
+document.getElementById('calNext').addEventListener('click', () => { calMonth.setMonth(calMonth.getMonth()+1); renderCalendar(); });
+
+const BOOKING_STATUS_BADGE = { Confirmed:'badge-good', Pending:'badge-warning', Cancelled:'badge-muted', Completed:'badge-primary' };
+
+function renderUpcoming() {
+  const bookings = getBookings().filter(b => new Date(`${b.date}T${b.time||'00:00'}`) >= new Date(new Date().toDateString())).sort((a,b)=>new Date(`${a.date}T${a.time}`)-new Date(`${b.date}T${b.time}`));
+  const el = document.getElementById('upcomingList');
+  if (!bookings.length) { el.innerHTML = `<div class="empty"><div class="icon">📅</div><p>No upcoming bookings</p><p class="hint">Add one, or bookings will appear here once IRA books a slot.</p></div>`; return; }
+  el.innerHTML = bookings.map(b => `
+    <div class="caller-row" data-id="${b.id}" style="cursor:pointer">
+      <div class="caller-info">
+        <div class="phone">${esc(b.phone)} — ${esc(b.service)}</div>
+        <div class="meta">${b.date} at ${b.time} · <span class="badge ${BOOKING_STATUS_BADGE[b.status]}" style="padding:1px 7px">${b.status}</span></div>
+      </div>
+    </div>`).join('');
+  el.querySelectorAll('.caller-row').forEach(r => r.addEventListener('click', () => openBooking(r.dataset.id)));
+}
+
+function renderBookingsTable() {
+  const bookings = getBookings().sort((a,b)=>new Date(`${b.date}T${b.time}`)-new Date(`${a.date}T${a.time}`));
+  const tbody = document.querySelector('#bookingsTable tbody');
+  if (!bookings.length) { tbody.innerHTML = `<tr><td colspan="7"><div class="empty"><div class="icon">📅</div><p>No bookings yet</p></div></td></tr>`; return; }
+  tbody.innerHTML = bookings.map(b => `
+    <tr>
+      <td>${esc(b.date)}</td><td>${esc(b.time)}</td><td class="mono">${esc(b.phone)}</td><td>${esc(b.service)}</td>
+      <td><span class="badge ${BOOKING_STATUS_BADGE[b.status]}">${b.status}</span></td>
+      <td>${b.call_sid ? `<span class="mono" style="cursor:pointer" data-goto="${esc(b.call_sid)}">${b.call_sid.slice(0,8)}…</span>` : '—'}</td>
+      <td><button class="btn btn-sm" data-edit="${b.id}">Edit</button></td>
+    </tr>`).join('');
+  tbody.querySelectorAll('[data-edit]').forEach(btn => btn.addEventListener('click', () => openBooking(btn.dataset.edit)));
+  tbody.querySelectorAll('[data-goto]').forEach(el => el.addEventListener('click', () => {
+    document.querySelector('.nav a[data-page="calls"]').click();
+    document.getElementById('callSearch').value = el.dataset.goto;
+    renderCallsTable();
+  }));
+}
+
+function openBooking(id) {
+  const bookings = getBookings();
+  const existing = bookings.find(b => b.id === id);
+  const phone = prompt('Customer phone:', existing?.phone || '');
+  if (phone === null) return;
+  const service = prompt('Service interested in:', existing?.service || SERVICES[0].name);
+  if (service === null) return;
+  const date = prompt('Date (YYYY-MM-DD):', existing?.date || new Date().toISOString().slice(0,10));
+  if (date === null) return;
+  const time = prompt('Time (HH:MM):', existing?.time || '11:00');
+  if (time === null) return;
+  const status = prompt('Status (Confirmed/Pending/Cancelled/Completed):', existing?.status || 'Confirmed');
+  if (status === null) return;
+  const call_sid = prompt('Linked call ID (optional):', existing?.call_sid || '');
+
+  const record = { id: existing?.id || (Date.now()+''), phone, service, date, time, status: status || 'Confirmed', call_sid: call_sid || '' };
+  const next = existing ? bookings.map(b => b.id === id ? record : b) : [...bookings, record];
+  saveBookings(next);
+  renderBookingsPage();
+  toast(existing ? 'Booking updated' : 'Booking added');
+}
+
+document.getElementById('addBookingBtn').addEventListener('click', () => openBooking(null));
+
+function renderBookingsPage() { renderCalendar(); renderUpcoming(); renderBookingsTable(); }
+pageLoaders.bookings = renderBookingsPage;
+
+/* ============================================================
+   Boot + auto-refresh
+   ============================================================ */
+function showSkeleton() {
+  document.getElementById('stats-grid').innerHTML = Array(6).fill('<div class="skel skel-card"></div>').join('');
+}
+
+async function boot() {
+  showSkeleton();
+  await loadAll();
+  renderOverview();
+  setInterval(async () => {
+    await loadAll();
+    const activePage = document.querySelector('.page.active').id.replace('page-','');
+    if (pageLoaders[activePage]) pageLoaders[activePage]();
+  }, 30000);
+}
+boot();
+</script>
+</body>
+</html>

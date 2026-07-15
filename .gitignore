@@ -1,0 +1,13 @@
+venv/
+.venv*/
+__pycache__/
+*.pyc
+.env
+*.sqlite3
+call_logs.json
+caller_history.json
+recordings/
+*.wav
+*.mp3
+.ruff_cache/
+.claude/

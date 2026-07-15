@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StaffArc — IRA Voice Agent</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, sans-serif; background: linear-gradient(135deg, #667eea, #764ba2); min-height: 100vh; display: flex; align-items: center; justify-content: center; }
+        .container { background: white; border-radius: 20px; padding: 48px; max-width: 500px; width: 90%; box-shadow: 0 20px 60px rgba(0,0,0,0.2); text-align: center; }
+        .logo h1 { font-size: 32px; color: #333; margin-bottom: 4px; }
+        .logo h1 span { color: #6c5ce7; }
+        .logo p { color: #666; font-size: 14px; margin-bottom: 32px; }
+        .actions { display: flex; flex-direction: column; gap: 12px; }
+        .btn {
+            display: block; padding: 16px 24px; border-radius: 12px; text-decoration: none;
+            font-size: 16px; font-weight: 600; transition: all 0.2s;
+        }
+        .btn-primary { background: linear-gradient(135deg, #6c5ce7, #5a4bd1); color: white; box-shadow: 0 4px 16px rgba(108,92,231,0.3); }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 6px 24px rgba(108,92,231,0.4); }
+        .btn-secondary { background: #f8f9fe; color: #333; border: 1px solid #e9ecef; }
+        .btn-secondary:hover { background: #eee; }
+        .features { margin-top: 28px; text-align: left; }
+        .features li { padding: 6px 0; font-size: 13px; color: #555; list-style: none; }
+        .features li::before { content: "✓ "; color: #00b894; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="logo">
+            <h1><span>IRA</span> Voice Agent</h1>
+            <p>StaffArc Digital Agency — Hyderabad</p>
+        </div>
+        <div class="actions">
+            <a href="/dashboard" class="btn btn-primary">📊 Open Dashboard</a>
+            <a href="/dashboard#live" class="btn btn-secondary" onclick="localStorage.setItem('page','live')">🎤 Start a Call</a>
+        </div>
+        <ul class="features">
+            <li>Real-time Telugu voice conversation</li>
+            <li>AI-powered sales assistant</li>
+            <li>Filler audio masks latency</li>
+            <li>Barge-in — interrupt anytime</li>
+            <li>Auto call recording & summary</li>
+            <li>Repeat caller detection</li>
+        </ul>
+    </div>
+</body>
+</html>

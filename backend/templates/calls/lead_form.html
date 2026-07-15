@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StaffArc - Get a Call from IRA</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .container {
+            background: white;
+            border-radius: 16px;
+            padding: 40px;
+            max-width: 480px;
+            width: 100%;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+        }
+        .logo {
+            text-align: center;
+            margin-bottom: 8px;
+        }
+        .logo h1 { color: #333; font-size: 28px; }
+        .logo p { color: #666; font-size: 14px; margin-top: 4px; }
+        .subtitle {
+            text-align: center;
+            color: #764ba2;
+            font-size: 15px;
+            margin-bottom: 24px;
+            font-weight: 500;
+        }
+        .form-group {
+            margin-bottom: 16px;
+        }
+        label {
+            display: block;
+            color: #444;
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 6px;
+        }
+        input, select, textarea {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #e8e8e8;
+            border-radius: 10px;
+            font-size: 15px;
+            transition: border-color 0.2s;
+            outline: none;
+        }
+        input:focus, select:focus, textarea:focus {
+            border-color: #764ba2;
+        }
+        textarea { resize: vertical; min-height: 70px; }
+        .btn {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 8px;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .btn:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(118,75,162,0.4); }
+        .btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none; box-shadow: none; }
+        .success-msg {
+            display: none;
+            text-align: center;
+            padding: 24px;
+        }
+        .success-msg .icon { font-size: 48px; margin-bottom: 12px; }
+        .success-msg h3 { color: #333; margin-bottom: 8px; }
+        .success-msg p { color: #666; font-size: 14px; line-height: 1.5; }
+        .note {
+            text-align: center;
+            color: #999;
+            font-size: 12px;
+            margin-top: 16px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="logo">
+            <h1>StaffArc</h1>
+            <p>Digital Agency — Hyderabad</p>
+        </div>
+        <p class="subtitle">🤖 మా AI Assistant IRA మీకు call చేస్తుంది!</p>
+
+        <form id="leadForm">
+            <div class="form-group">
+                <label>Your Name / మీ పేరు *</label>
+                <input type="text" name="name" required placeholder="Enter your name">
+            </div>
+
+            <div class="form-group">
+                <label>Phone Number / ఫోన్ నంబర్ *</label>
+                <input type="tel" name="phone" required placeholder="10-digit mobile number"
+                       pattern="[0-9]{10}" maxlength="10">
+            </div>
+
+            <div class="form-group">
+                <label>Business Name (Optional)</label>
+                <input type="text" name="business_name" placeholder="Your company/business name">
+            </div>
+
+            <div class="form-group">
+                <label>Service Interested In / ఏ service కావాలి?</label>
+                <select name="service_interested">
+                    <option value="other">-- Select Service --</option>
+                    <optgroup label="🎨 Logo & Graphic Design">
+                        <option value="logo_basic">Logo Basic — ₹2,000</option>
+                        <option value="logo_standard">Logo Standard — ₹3,250</option>
+                        <option value="logo_premium">Logo Premium — ₹5,750</option>
+                    </optgroup>
+                    <optgroup label="🌐 Website Development">
+                        <option value="web_service">Service Website — ₹5,000</option>
+                        <option value="web_product">Product Website — ₹7,000</option>
+                        <option value="web_semi_ecom">Semi E-Commerce — ₹15,000</option>
+                        <option value="web_full_ecom">Full E-Commerce — ₹25,000</option>
+                        <option value="web_custom">Custom Build</option>
+                    </optgroup>
+                    <optgroup label="🛠 Maintenance">
+                        <option value="maintenance_basic">Care Basic — ₹1,500/mo</option>
+                        <option value="maintenance_pro">Care Pro — ₹3,500/mo</option>
+                        <option value="maintenance_ecom">Care E-Commerce — ₹6,500/mo</option>
+                    </optgroup>
+                    <optgroup label="💻 Software">
+                        <option value="software">Custom Software Development</option>
+                    </optgroup>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Message (Optional)</label>
+                <textarea name="message" placeholder="Tell us briefly what you need..."></textarea>
+            </div>
+
+            <button type="submit" class="btn" id="submitBtn">
+                📞 Get a Call from IRA
+            </button>
+            <p class="note">IRA will call you within 30 seconds to discuss your requirements in Telugu/English</p>
+        </form>
+
+        <div class="success-msg" id="successMsg">
+            <div class="icon">📞✨</div>
+            <h3>IRA is calling you now!</h3>
+            <p>మా AI assistant IRA మీకు ఇప్పుడు call చేస్తుంది.<br>
+               Please pick up the call from our number.<br><br>
+               IRA will discuss your requirements and help you choose the right package.</p>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('leadForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('submitBtn');
+            btn.disabled = true;
+            btn.textContent = '⏳ Connecting to IRA...';
+
+            const formData = new FormData(e.target);
+            const data = Object.fromEntries(formData.entries());
+
+            try {
+                const response = await fetch('/api/calls/lead/', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data),
+                });
+
+                const result = await response.json();
+
+                if (response.ok && result.success) {
+                    document.getElementById('leadForm').style.display = 'none';
+                    document.getElementById('successMsg').style.display = 'block';
+                } else {
+                    btn.disabled = false;
+                    btn.textContent = '📞 Get a Call from IRA';
+                    alert(result.error || 'Something went wrong. Please try again.');
+                }
+            } catch (err) {
+                btn.disabled = false;
+                btn.textContent = '📞 Get a Call from IRA';
+                alert('Network error. Please try again.');
+            }
+        });
+    </script>
+</body>
+</html>
